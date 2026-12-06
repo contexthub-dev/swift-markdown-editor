@@ -58,6 +58,8 @@ final class MarkdownLayoutFragment: NSTextLayoutFragment {
         let r = CGRect(x: left, y: point.y + y0, width: right - left, height: y1 - y0)
         bg.setFill()
         roundedPath(r, top: d.roundTop, bottom: d.roundBottom, radius: 6).fill()
+        // NSTextView paints the selection beneath the fragments, so the fill above hides it.
+        drawSelection(at: point)
       }
       for bar in d.bars {
         bar.color.setFill()
@@ -131,6 +133,26 @@ final class MarkdownLayoutFragment: NSTextLayoutFragment {
         at: CGPoint(
           x: point.x + first.typographicBounds.minX + startX - s.size().width,
           y: point.y + baseline - font.ascender))
+    }
+  }
+
+  /// Repaints the parts of the text view's selection that fall in this fragment, in its
+  /// selection color, between the block background and the text.
+  private func drawSelection(at point: CGPoint) {
+    guard let lm = textLayoutManager,
+      let color = lm.textContainer?.textView?.selectedTextAttributes[.backgroundColor] as? NSColor
+    else { return }
+    let frame = layoutFragmentFrame
+    color.setFill()
+    for range in lm.textSelections.flatMap(\.textRanges) where !range.isEmpty {
+      guard let part = range.intersection(rangeInElement) else { continue }
+      lm.enumerateTextSegments(in: part, type: .selection, options: []) { _, r, _, _ in
+        NSRect(
+          x: point.x + r.minX - frame.minX, y: point.y + r.minY - frame.minY,
+          width: r.width, height: r.height
+        ).fill()
+        return true
+      }
     }
   }
 

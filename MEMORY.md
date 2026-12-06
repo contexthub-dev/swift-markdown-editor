@@ -39,6 +39,12 @@ Repo-specific facts. One per line, terse.
 - File mode: `FilePresenterBridge` runs on a PRIVATE serial queue and hops to main with `DispatchQueue.main.async`.
   Never `.main`: saves coordinate on main, and a write blocks until every other presenter of that file has been
   messaged on its queue. With two presenters on `.main`, the save hangs forever (sol-app hang, 0.1.1).
+- TextKit 2 NSTextView paints the selection BENEATH the layout fragments, so an opaque block fill (code blocks)
+  hides it. `MarkdownLayoutFragment.drawSelection` repaints the selection over the fill, before the text (0.1.2).
+  Selection changes already restyle/redraw the affected fragments; no extra invalidation was needed (checked live, ⌘A too).
+  `SelectionTests` checks pixels via `cacheDisplay`.
+- Live demo selection from the agent: AX `AXSelectedTextRange` set is ignored; use System Events shift+arrow key codes
+  targeted at the frontmost demo process (check `frontmost of p` first).
 - `DocumentFile` closures must capture the file `weak`: it owns them, so a strong `f` leaks the file AND keeps its
   presenter registered. `NSFileCoordinator.filePresenters` counts live presenters; the tests assert on it.
 
